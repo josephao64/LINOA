@@ -36,25 +36,33 @@ test.describe('LINOA Studio — Flujo público, cotización y seguridad', () => 
     await expect(page).toHaveURL(/q=Escritorio/)
     await expect(page.getByTestId('catalog-count')).toContainText('1 producto encontrado')
 
-    // Abrir ficha de producto
+    // Abrir modal de producto al pulsar "Ver producto" (sin abandonar /colecciones)
     await page.getByRole('link', { name: 'Ver producto' }).first().click()
-    await expect(page).toHaveURL(/\/producto\/escritorio-minimal-demo/)
+    const modal = page.getByTestId('product-modal')
+    await expect(modal).toBeVisible()
+    await expect(page).toHaveURL(/\/colecciones/)
+    await expect(modal.getByTestId('modal-full-page-link')).toHaveAttribute(
+      'href',
+      /\/producto\/escritorio-minimal-demo/
+    )
+    await expect(modal.getByRole('button', { name: 'Roble' })).toBeVisible()
+    await page.screenshot({ path: 'test-results/product-modal-desktop.png', fullPage: false })
 
-    // 1) Pedido directo de mueble ya hecho por WhatsApp (+502 5230-4656)
-    await expect(page.getByTestId('whatsapp-direct-order')).toContainText('+502 5230-4656')
+    // 1) Pedido directo de mueble ya hecho por WhatsApp (+502 5230-4656) dentro del modal
+    await expect(modal.getByTestId('whatsapp-direct-order')).toContainText('+502 5230-4656')
     await page.evaluate(() => {
       window.open = (() => null) as typeof window.open
     })
-    await page.getByTestId('whatsapp-direct-order').click()
-    await expect(page.locator('textarea[readonly]')).toHaveValue(/PEDIDO/)
+    await modal.getByTestId('whatsapp-direct-order').click()
+    await expect(modal.locator('textarea[readonly]')).toHaveValue(/PEDIDO/)
 
-    // 2) Cambiar a "Medidas diferentes", seleccionar acabado y medidas personalizadas
-    await page.getByTestId('mode-custom').click()
-    await page.getByRole('button', { name: 'Roble' }).click()
-    await page.getByLabel('Ancho (cm)').fill('135')
-    await page.getByLabel('Alto (cm)').fill('75')
-    await page.getByLabel('Fondo (cm)').fill('60')
-    await page.getByTestId('add-to-quote').click()
+    // 2) Cambiar a "Medidas diferentes", seleccionar acabado y medidas personalizadas dentro del modal
+    await modal.getByTestId('mode-custom').click()
+    await modal.getByRole('button', { name: 'Roble' }).click()
+    await modal.getByLabel('Ancho (cm)').fill('135')
+    await modal.getByLabel('Alto (cm)').fill('75')
+    await modal.getByLabel('Fondo (cm)').fill('60')
+    await modal.getByTestId('add-to-quote').click()
 
     await expect(page).toHaveURL(/\/cotizar/)
     await expect(page.getByTestId('cart-count')).toHaveText('1')

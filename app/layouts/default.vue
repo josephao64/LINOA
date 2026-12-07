@@ -11,6 +11,8 @@ const { message, visible } = useToast()
     </main>
     <AppFooter />
 
+    <ProductQuickModal />
+
     <div
       role="status"
       aria-live="polite"

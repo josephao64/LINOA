@@ -7,19 +7,33 @@ const props = defineProps<{
   collectionName?: string
 }>()
 
+const { openProductModal } = useProductModal()
+
 const imageFailed = ref(false)
 watch(() => props.product.images[0]?.url, () => { imageFailed.value = false })
 const primaryImage = computed(() => props.product.images[0])
 const formattedPrice = computed(() => formatPriceMinor(props.product.priceMinor))
 const availabilityLabel = computed(() => formatAvailability(props.product.availability))
+
+function handleOpen(event: MouseEvent) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return
+  }
+  event.preventDefault()
+  openProductModal(props.product, {
+    collectionName: props.collectionName,
+    event
+  })
+}
 </script>
 
 <template>
   <article class="product-card flex flex-col">
-    <NuxtLink
-      :to="`/producto/${product.slug}`"
+    <a
+      :href="`/producto/${product.slug}`"
       class="product-card__image"
       :aria-label="`Ver ${product.name}`"
+      @click="handleOpen"
     >
       <img
         v-if="primaryImage && !imageFailed"
@@ -38,7 +52,7 @@ const availabilityLabel = computed(() => formatAvailability(props.product.availa
       >
         {{ product.isDemo ? 'Referencia demo' : 'Referencia conceptual' }}
       </span>
-    </NuxtLink>
+    </a>
 
     <div class="product-card__body">
       <div class="product-card__meta">
@@ -47,9 +61,13 @@ const availabilityLabel = computed(() => formatAvailability(props.product.availa
       </div>
 
       <h3 class="mt-1 font-editorial text-2xl leading-snug text-linoa-ink md:text-[26px]">
-        <NuxtLink :to="`/producto/${product.slug}`" class="hover:text-[#795B2D]">
+        <a
+          :href="`/producto/${product.slug}`"
+          class="hover:text-[#795B2D]"
+          @click="handleOpen"
+        >
           {{ product.name }}
-        </NuxtLink>
+        </a>
       </h3>
 
       <p class="mt-1.5 text-sm font-medium text-linoa-ink">
@@ -57,9 +75,13 @@ const availabilityLabel = computed(() => formatAvailability(props.product.availa
       </p>
 
       <div class="mt-auto pt-3">
-        <NuxtLink :to="`/producto/${product.slug}`" class="link-editorial">
+        <a
+          :href="`/producto/${product.slug}`"
+          class="link-editorial"
+          @click="handleOpen"
+        >
           Ver producto
-        </NuxtLink>
+        </a>
       </div>
     </div>
   </article>

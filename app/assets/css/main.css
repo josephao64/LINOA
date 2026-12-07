@@ -237,6 +237,50 @@
 .gallery-dialog::backdrop { background: rgb(32 22 16 / 80%); }
 .gallery-dialog__header { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding-bottom: 12px; }
 .gallery-dialog img { width: 100%; max-height: calc(100dvh - 160px); object-fit: contain; }
+
+/* Product Quick-Order / Quick-Quote Modal */
+.product-modal {
+  width: min(1040px, calc(100% - 24px));
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  overflow: hidden;
+}
+.product-modal::backdrop {
+  background: rgb(32 22 16 / 74%);
+}
+.product-modal__shell {
+  display: flex;
+  max-height: calc(100dvh - 30px);
+  flex-direction: column;
+}
+.product-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-ivory);
+  padding: 10px 18px;
+}
+.product-modal__body {
+  display: grid;
+  gap: 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 24px 28px;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .product-modal__body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 16px 24px;
+    gap: 20px;
+  }
+}
 .skip-link { position: fixed; top: -120px; left: 16px; z-index: 100; background: var(--color-ink); color: var(--color-ivory); padding: 12px 18px; font-size: 14px; }
 .skip-link:focus { top: 12px; }
 .quote-line { overflow-wrap: anywhere; }
@@ -388,7 +432,8 @@
     transform-origin: top center;
     animation: linoa-panel-enter 200ms var(--ease-out);
   }
-  .gallery-dialog[open][data-motion='pointer'] { animation: linoa-zoom-enter 240ms var(--ease-out); }
+  .gallery-dialog[open][data-motion='pointer'],
+  .product-modal[open][data-motion='pointer'] { animation: linoa-zoom-enter 240ms var(--ease-out); }
 
   /* Quiet tactile micro-interactions on cards */
   .collection-card__image img, .product-card__image img {
