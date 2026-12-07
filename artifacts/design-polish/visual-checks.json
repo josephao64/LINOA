@@ -1,0 +1,173 @@
+{
+  "admin": [
+    {
+      "path": "/admin",
+      "width": 360,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/productos",
+      "width": 360,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/colecciones",
+      "width": 360,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/acabados",
+      "width": 360,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/cotizaciones",
+      "width": 360,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/clientes",
+      "width": 360,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/configuracion",
+      "width": 360,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/auditoria",
+      "width": 360,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin",
+      "width": 768,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/productos",
+      "width": 768,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/colecciones",
+      "width": 768,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/acabados",
+      "width": 768,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/cotizaciones",
+      "width": 768,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/clientes",
+      "width": 768,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/configuracion",
+      "width": 768,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/auditoria",
+      "width": 768,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin",
+      "width": 1440,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/productos",
+      "width": 1440,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/colecciones",
+      "width": 1440,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/acabados",
+      "width": 1440,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/cotizaciones",
+      "width": 1440,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/clientes",
+      "width": 1440,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/configuracion",
+      "width": 1440,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    },
+    {
+      "path": "/admin/auditoria",
+      "width": 1440,
+      "overflow": false,
+      "h1": true,
+      "robots": "noindex, nofollow"
+    }
+  ],
+  "errors": []
+}

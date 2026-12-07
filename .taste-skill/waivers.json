@@ -1,0 +1,7 @@
+[
+  {
+    "check": "container",
+    "target": "page",
+    "reason": "LINOA es una aplicación Nuxt existente con contenedores linoa-container y una portada editorial propia, documentados en DESIGN.md. No usa el kit HTML .wrap de Taste; se verificó el ancho real con Playwright en 360, 390, 768, 1024 y 1440 px. Se conserva el sistema del proyecto según AGENTS.md."
+  }
+]

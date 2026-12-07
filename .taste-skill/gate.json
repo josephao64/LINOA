@@ -1,0 +1,99 @@
+{
+ "start": "2026-12-05T01:43:04.489Z",
+ "round": 1,
+ "idle": 0,
+ "errors": 2,
+ "status": "error",
+ "history": [
+  {
+   "at": "2026-12-05T01:51:36.471Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 1,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-05T01:52:46.407Z",
+   "mode": "manual",
+   "status": "error",
+   "fails": 0,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": null,
+  "url": "http://localhost:3100/",
+  "root": null,
+  "kind": "product",
+  "category": "muebles de melamina",
+  "primary": "Solicitar cotización",
+  "rounds": 3,
+  "start": "2026-12-05T01:43:04.489Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "roundKey": "49c08c291b8ab600:da39a3ee",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null,
+ "fp": "49c08c291b8ab600",
+ "page": "http://localhost:3100/",
+ "found": {
+  "fails": [
+   {
+    "check": "container",
+    "where": "page",
+    "msg": "no .wrap",
+    "fix": "put the content in one .wrap",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "container"
+    ],
+    "wheres": [
+     "page"
+    ]
+   }
+  ],
+  "warns": [],
+  "crashed": [
+   "consistency.mjs gave no report (exit 1: node:internal/assert/utils:77)"
+  ],
+  "seconds": {
+   "consistency": 9,
+   "layout": 17
+  }
+ },
+ "open": [],
+ "waived": [
+  {
+   "check": "container",
+   "where": "page",
+   "msg": "no .wrap",
+   "fix": "put the content in one .wrap",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "container"
+   ],
+   "wheres": [
+    "page"
+   ],
+   "reason": "LINOA es una aplicación Nuxt existente con contenedores linoa-container y una portada editorial propia, documentados en DESIGN.md. No usa el kit HTML .wrap de Taste; se verificó el ancho real con Playwright en 360, 390, 768, 1024 y 1440 px. Se conserva el sistema del proyecto según AGENTS.md."
+  }
+ ],
+ "warnCount": 0,
+ "at": "2026-12-05T01:52:46.409Z",
+ "note": "consistency.mjs gave no report (exit 1: node:internal/assert/utils:77)"
+}

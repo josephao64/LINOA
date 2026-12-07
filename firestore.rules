@@ -1,0 +1,94 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function role() {
+      return isSignedIn() ? request.auth.token.role : null;
+    }
+
+    function isAdmin() {
+      return role() == 'admin';
+    }
+
+    function isCatalog() {
+      return role() == 'admin' || role() == 'catalog';
+    }
+
+    function isSales() {
+      return role() == 'admin' || role() == 'sales';
+    }
+
+    function isAuditor() {
+      return role() == 'admin' || role() == 'auditor';
+    }
+
+    // Denegar todo por defecto
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Colecciones activas visibles al público
+    match /collections/{collectionId} {
+      allow read: if resource.data.active == true || isCatalog() || isAuditor();
+      allow write: if isCatalog();
+    }
+
+    // Solo productos publicados visibles al público; borradores/archivados solo a personal autorizado
+    match /products/{productId} {
+      allow read: if resource.data.status == 'published' || isCatalog() || isAuditor();
+      allow write: if isCatalog()
+        && request.resource.data.priceMinor == null || (request.resource.data.priceMinor is int && request.resource.data.priceMinor >= 0);
+    }
+
+    // Acabados activos visibles al público
+    match /finishes/{finishId} {
+      allow read: if resource.data.active == true || isCatalog() || isAuditor();
+      allow write: if isCatalog();
+    }
+
+    // Imágenes aprobadas visibles al público
+    match /images/{imageId} {
+      allow read: if resource.data.approved == true || isCatalog() || isAuditor();
+      allow write: if isCatalog();
+    }
+
+    // Configuración pública únicamente mediante API de servidor; documento de settings protegido
+    match /settings/{docId} {
+      allow read: if docId == 'public' || isAdmin() || isAuditor();
+      allow write: if isAdmin();
+    }
+
+    // Cotizaciones: nunca lectura ni escritura directa desde cliente público (creación solo vía servidor)
+    match /quotes/{quoteId} {
+      allow read: if isSales() || isAuditor();
+      allow write: if isSales();
+    }
+
+    // Clientes: restringido a ventas y administración
+    match /customers/{customerId} {
+      allow read, write: if isSales();
+    }
+
+    // Movimientos de inventario: solo catálogo/admin
+    match /inventoryMovements/{movementId} {
+      allow read: if isCatalog() || isAuditor();
+      allow write: if isCatalog();
+    }
+
+    // Usuarios y roles: solo admin
+    match /users/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+
+    // Auditoría: inmutable desde cliente; solo lectura para admin/auditor
+    match /auditLogs/{logId} {
+      allow read: if isAuditor();
+      allow write: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+gate: checking http://localhost:3100/ (product); this takes a few minutes on a CPU Chrome
+gate: no FAIL in what ran, but not everything ran
+  WAIVED container page: LINOA es una aplicación Nuxt existente con contenedores linoa-container y una portada editorial propia, documentados en DESIGN.md. No usa el kit HTML .wrap de Taste; se verificó el ancho real con Playwright en 360, 390, 768, 1024 y 1440 px. Se conserva el sistema del proyecto según AGENTS.md.
+  not checked: consistency.mjs gave no report (exit 1: node:internal/assert/utils:77)
+Do not rerun it: put the GATE line and what was not checked in your report, then finish.
+GATE: ERROR (consistency.mjs gave no report (exit 1: node:internal/assert/utils:77))
