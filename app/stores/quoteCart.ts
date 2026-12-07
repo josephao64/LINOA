@@ -31,7 +31,11 @@ export const useQuoteCartStore = defineStore('quoteCart', {
         if (raw) {
           const parsed = JSON.parse(raw)
           if (Array.isArray(parsed)) {
-            this.items = parsed
+            this.items = parsed.map((it) => ({
+              ...it,
+              requestType:
+                it.requestType || (it.isSpecialRequest ? 'medidas_diferentes' : 'pedido_estandar')
+            }))
           }
         }
       } catch {

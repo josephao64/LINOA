@@ -216,5 +216,22 @@ useSeoMeta({
         Siguiente
       </button>
     </div>
+
+    <!-- Invitación a cotizar idea propia -->
+    <div class="mt-14 border border-linoa-line bg-linoa-ivory p-6 md:flex md:items-center md:justify-between md:gap-8 md:p-8">
+      <div>
+        <h2 class="font-editorial text-2xl text-linoa-ink md:text-3xl">
+          ¿Prefieres un diseño propio o medidas especiales?
+        </h2>
+        <p class="mt-2 max-w-xl text-sm text-linoa-muted">
+          Puedes pedir cualquier mueble tal cual por WhatsApp, abrir su ficha para cotizarlo con medidas diferentes o enviarnos tu propia idea desde cero.
+        </p>
+      </div>
+      <div class="mt-4 shrink-0 md:mt-0">
+        <NuxtLink to="/cotizar-idea" class="btn-primary">
+          Cotizar tu propia idea
+        </NuxtLink>
+      </div>
+    </div>
   </section>
 </template>

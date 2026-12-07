@@ -1,11 +1,23 @@
 <script setup lang="ts">
-import type { Collection, Finish, Product, PublicSettings } from '#shared/domain/types'
+import type {
+  Collection,
+  Finish,
+  Product,
+  PublicSettings,
+  QuoteItemInput,
+  QuoteRequestType
+} from '#shared/domain/types'
 import {
   formatAvailability,
   formatDimensions,
-  formatPriceMinor,
-  isCustomDimensionRequest
+  formatPriceMinor
 } from '#shared/domain/pricing'
+import {
+  buildQuoteMessage,
+  buildWhatsAppUrl,
+  DEFAULT_WHATSAPP_PHONE,
+  formatWhatsAppDisplay
+} from '#shared/domain/quote'
 
 const route = useRoute()
 const router = useRouter()
@@ -36,6 +48,9 @@ const collection = computed(() => data.value?.collection || null)
 const finishes = computed(() => data.value?.finishes || [])
 const related = computed(() => data.value?.related || [])
 
+const requestMode = ref<'pedido_estandar' | 'medidas_diferentes'>(
+  route.query.modo === 'medidas' ? 'medidas_diferentes' : 'pedido_estandar'
+)
 const selectedFinishId = ref<string>(finishes.value[0]?.id || '')
 const widthInput = ref<string>(product.value.dimensionsCm.width?.toString() || '')
 const heightInput = ref<string>(product.value.dimensionsCm.height?.toString() || '')
@@ -46,10 +61,16 @@ const shelfSide = ref<'Derecha' | 'Izquierda' | ''>(
 const quantity = ref<number>(1)
 const notes = ref<string>('')
 const validationError = ref<string>('')
+const directMessage = ref<string>('')
 
 const selectedFinish = computed(() =>
   finishes.value.find((f) => f.id === selectedFinishId.value) || finishes.value[0] || null
 )
+
+const whatsappPhone = computed(
+  () => settings.value?.whatsappPhone || DEFAULT_WHATSAPP_PHONE
+)
+const whatsappDisplay = computed(() => formatWhatsAppDisplay(whatsappPhone.value))
 
 function parseDim(raw: string | number | null | undefined): number | null {
   const trimmed = String(raw ?? '').trim()
@@ -64,44 +85,36 @@ const requestedDims = computed(() => ({
   depth: parseDim(depthInput.value)
 }))
 
-const isSpecialRequest = computed(() => {
-  const d = requestedDims.value
-  const safeDims = {
-    width: Number.isNaN(d.width) ? null : d.width,
-    height: Number.isNaN(d.height) ? null : d.height,
-    depth: Number.isNaN(d.depth) ? null : d.depth
-  }
-  return isCustomDimensionRequest(safeDims, product.value)
-})
-
 const displayPrice = computed(() => {
+  if (requestMode.value === 'medidas_diferentes') return 'Sujeto a cotización'
   if (product.value.priceMinor === null) return 'Consultar precio'
-  if (isSpecialRequest.value) return 'Sujeto a cotización'
   return formatPriceMinor(product.value.priceMinor)
 })
 
-function validateDimensions(): string | null {
-  const d = requestedDims.value
-  const labels: Record<'width' | 'height' | 'depth', string> = {
-    width: 'Ancho',
-    height: 'Alto',
-    depth: 'Fondo'
-  }
-  const limits = product.value.customizationRules.limits
-
-  for (const key of ['width', 'height', 'depth'] as const) {
-    const val = d[key]
-    if (val === null) continue
-    if (Number.isNaN(val) || val <= 0 || val > 500) {
-      return `${labels[key]} debe ser un número positivo entre 1 y 500 cm.`
+function validateForm(): string | null {
+  if (requestMode.value === 'medidas_diferentes') {
+    const d = requestedDims.value
+    const labels: Record<'width' | 'height' | 'depth', string> = {
+      width: 'Ancho',
+      height: 'Alto',
+      depth: 'Fondo'
     }
-    if (limits) {
-      const min =
-        key === 'width' ? limits.minWidthCm : key === 'height' ? limits.minHeightCm : limits.minDepthCm
-      const max =
-        key === 'width' ? limits.maxWidthCm : key === 'height' ? limits.maxHeightCm : limits.maxDepthCm
-      if (min != null && val < min) return `${labels[key]} mínimo permitido: ${min} cm.`
-      if (max != null && val > max) return `${labels[key]} máximo permitido: ${max} cm.`
+    const limits = product.value.customizationRules.limits
+
+    for (const key of ['width', 'height', 'depth'] as const) {
+      const val = d[key]
+      if (val === null) continue
+      if (Number.isNaN(val) || val <= 0 || val > 500) {
+        return `${labels[key]} debe ser un número positivo entre 1 y 500 cm.`
+      }
+      if (limits) {
+        const min =
+          key === 'width' ? limits.minWidthCm : key === 'height' ? limits.minHeightCm : limits.minDepthCm
+        const max =
+          key === 'width' ? limits.maxWidthCm : key === 'height' ? limits.maxHeightCm : limits.maxDepthCm
+        if (min != null && val < min) return `${labels[key]} mínimo permitido: ${min} cm.`
+        if (max != null && val > max) return `${labels[key]} máximo permitido: ${max} cm.`
+      }
     }
   }
 
@@ -112,39 +125,111 @@ function validateDimensions(): string | null {
   return null
 }
 
-function addToQuote() {
+function buildCurrentPayload(): {
+  requestType: QuoteRequestType
+  dims: { width: number | null; height: number | null; depth: number | null }
+  isSpecial: boolean
+  item: QuoteItemInput
+} {
+  const isCustom = requestMode.value === 'medidas_diferentes'
+  const d = requestedDims.value
+  const dims = isCustom
+    ? {
+        width: Number.isNaN(d.width) ? null : d.width,
+        height: Number.isNaN(d.height) ? null : d.height,
+        depth: Number.isNaN(d.depth) ? null : d.depth
+      }
+    : { ...product.value.dimensionsCm }
+
+  const requestType: QuoteRequestType = isCustom ? 'medidas_diferentes' : 'pedido_estandar'
+  const isSpecial = isCustom || product.value.priceMinor === null
+
+  return {
+    requestType,
+    dims,
+    isSpecial,
+    item: {
+      productId: product.value.id,
+      skuSnapshot: product.value.sku,
+      nameSnapshot: product.value.name,
+      requestType,
+      imageUrl: product.value.images[0]?.url || '/images/work.webp',
+      finish: selectedFinish.value?.name || 'Por confirmar',
+      dimensionsCm: dims,
+      shelfSide: product.value.customizationRules.allowShelfSide ? shelfSide.value : '',
+      quantity: quantity.value,
+      notes: notes.value.trim(),
+      unitPriceMinor: isCustom ? null : product.value.priceMinor,
+      isSpecialRequest: isSpecial
+    }
+  }
+}
+
+async function copyMessage(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.show('Mensaje copiado al portapapeles.')
+  } catch {
+    toast.show('No se pudo copiar automáticamente. Selecciona el texto del recuadro.')
+  }
+}
+
+async function sendDirectWhatsApp() {
   validationError.value = ''
-  const err = validateDimensions()
+  const err = validateForm()
   if (err) {
     validationError.value = err
     return
   }
 
-  const d = requestedDims.value
-  const safeDims = {
-    width: Number.isNaN(d.width) ? null : d.width,
-    height: Number.isNaN(d.height) ? null : d.height,
-    depth: Number.isNaN(d.depth) ? null : d.depth
+  const { item } = buildCurrentPayload()
+  const message = buildQuoteMessage([item])
+  directMessage.value = message
+
+  const url = buildWhatsAppUrl(whatsappPhone.value, message)
+  if (url) {
+    window.open(url, '_blank', 'noopener,noreferrer')
+    toast.show(
+      requestMode.value === 'pedido_estandar'
+        ? `Abriendo WhatsApp (${whatsappDisplay.value}) con tu pedido.`
+        : `Abriendo WhatsApp (${whatsappDisplay.value}) con tu cotización a medida.`
+    )
+  } else {
+    await copyMessage(message)
+  }
+}
+
+function addToQuote() {
+  validationError.value = ''
+  const err = validateForm()
+  if (err) {
+    validationError.value = err
+    return
   }
 
-  const special = isCustomDimensionRequest(safeDims, product.value)
+  const { requestType, dims, isSpecial } = buildCurrentPayload()
 
   cart.addItem({
     productId: product.value.id,
     slug: product.value.slug,
     sku: product.value.sku,
     name: product.value.name,
+    requestType,
     imageUrl: product.value.images[0]?.url || '/images/work.webp',
     finish: selectedFinish.value?.name || 'Por confirmar',
-    dimensionsCm: safeDims,
+    dimensionsCm: dims,
     shelfSide: product.value.customizationRules.allowShelfSide ? shelfSide.value : '',
     quantity: quantity.value,
     notes: notes.value.trim(),
-    unitPriceMinor: special ? null : product.value.priceMinor,
-    isSpecialRequest: special
+    unitPriceMinor: requestType === 'medidas_diferentes' ? null : product.value.priceMinor,
+    isSpecialRequest: isSpecial
   })
 
-  toast.show('Mueble agregado a tu cotización.')
+  toast.show(
+    requestType === 'pedido_estandar'
+      ? 'Pedido agregado a tu solicitud.'
+      : 'Cotización con medidas diferentes agregada a tu cesta.'
+  )
   router.push('/cotizar')
 }
 
@@ -175,7 +260,7 @@ useSeoMeta({
         <ProductGallery :images="product.images" :product-name="product.name" />
       </div>
 
-      <!-- Detalle y Configurador 2D -->
+      <!-- Detalle, pedido directo por WhatsApp y configurador con medidas diferentes -->
       <div class="min-w-0 lg:col-span-5">
         <div class="flex flex-wrap items-center gap-2 text-xs text-linoa-muted">
           <span>{{ collection?.name || 'LINOA Studio' }}</span>
@@ -201,18 +286,72 @@ useSeoMeta({
           </p>
         </div>
 
-        <!-- Configurador -->
-        <form class="mt-6 space-y-5" @submit.prevent="addToQuote">
-          <h2 class="text-2xl text-linoa-ink">Personaliza tu mueble</h2>
+        <!-- Selector de modalidad: Pedir mueble ya hecho vs. Cotizar con medidas diferentes -->
+        <div class="mt-6">
+          <p class="mb-2.5 text-sm font-medium text-linoa-ink">¿Cómo deseas solicitar este mueble?</p>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Tipo de solicitud">
+            <button
+              type="button"
+              data-testid="mode-standard"
+              :aria-pressed="requestMode === 'pedido_estandar'"
+              class="min-h-12 border px-4 py-2.5 text-left text-sm transition-colors"
+              :class="
+                requestMode === 'pedido_estandar'
+                  ? 'border-linoa-ink bg-linoa-ink text-linoa-ivory'
+                  : 'border-linoa-line bg-linoa-paper text-linoa-ink hover:border-linoa-ink'
+              "
+              @click="requestMode = 'pedido_estandar'; validationError = ''"
+            >
+              <span class="block font-medium">Pedir ya hecho</span>
+              <span
+                class="block text-xs"
+                :class="requestMode === 'pedido_estandar' ? 'text-linoa-sand' : 'text-linoa-muted'"
+              >
+                Modelo estándar por WhatsApp
+              </span>
+            </button>
 
-          <FurniturePreview
-            :collection-id="product.collectionId"
-            :finish-color="selectedFinish?.colorHex || '#F5F3EE'"
-            :width="Number.isNaN(requestedDims.width) ? null : requestedDims.width"
-            :height="Number.isNaN(requestedDims.height) ? null : requestedDims.height"
-            :depth="Number.isNaN(requestedDims.depth) ? null : requestedDims.depth"
-            :shelf-side="shelfSide"
-          />
+            <button
+              type="button"
+              data-testid="mode-custom"
+              :aria-pressed="requestMode === 'medidas_diferentes'"
+              class="min-h-12 border px-4 py-2.5 text-left text-sm transition-colors"
+              :class="
+                requestMode === 'medidas_diferentes'
+                  ? 'border-linoa-ink bg-linoa-ink text-linoa-ivory'
+                  : 'border-linoa-line bg-linoa-paper text-linoa-ink hover:border-linoa-ink'
+              "
+              @click="requestMode = 'medidas_diferentes'; validationError = ''"
+            >
+              <span class="block font-medium">Medidas diferentes</span>
+              <span
+                class="block text-xs"
+                :class="requestMode === 'medidas_diferentes' ? 'text-linoa-sand' : 'text-linoa-muted'"
+              >
+                Cotizar igual a tu medida
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Formulario según modalidad -->
+        <form class="mt-6 space-y-5" @submit.prevent="addToQuote">
+          <template v-if="requestMode === 'medidas_diferentes'">
+            <FurniturePreview
+              :collection-id="product.collectionId"
+              :finish-color="selectedFinish?.colorHex || '#F5F3EE'"
+              :width="Number.isNaN(requestedDims.width) ? null : requestedDims.width"
+              :height="Number.isNaN(requestedDims.height) ? null : requestedDims.height"
+              :depth="Number.isNaN(requestedDims.depth) ? null : requestedDims.depth"
+              :shelf-side="shelfSide"
+            />
+          </template>
+          <div v-else class="border border-linoa-line bg-linoa-ivory px-4 py-3 text-sm text-linoa-ink">
+            <p class="font-medium">Pedido directo de modelo estándar</p>
+            <p class="mt-1 text-xs text-linoa-muted">
+              Medidas estándar: {{ formatDimensions(product.dimensionsCm) }}. Confirma disponibilidad y entrega directo en nuestro WhatsApp {{ whatsappDisplay }}.
+            </p>
+          </div>
 
           <!-- Acabados -->
           <div v-if="finishes.length">
@@ -243,52 +382,50 @@ useSeoMeta({
             </div>
           </div>
 
-          <!-- Medidas -->
-          <div v-if="product.customizationRules.enabled" class="grid grid-cols-3 gap-2.5">
-            <label class="block text-xs text-linoa-muted">
-              Ancho (cm)
-              <input
-                v-model="widthInput"
-                type="number"
-                min="1"
-                max="500"
-                step="0.5"
-                placeholder="A definir"
-                class="linoa-input mt-1"
-              >
-            </label>
-            <label class="block text-xs text-linoa-muted">
-              Alto (cm)
-              <input
-                v-model="heightInput"
-                type="number"
-                min="1"
-                max="500"
-                step="0.5"
-                placeholder="A definir"
-                class="linoa-input mt-1"
-              >
-            </label>
-            <label class="block text-xs text-linoa-muted">
-              Fondo (cm)
-              <input
-                v-model="depthInput"
-                type="number"
-                min="1"
-                max="500"
-                step="0.5"
-                placeholder="A definir"
-                class="linoa-input mt-1"
-              >
-            </label>
-          </div>
-
-          <p
-            v-if="product.customizationRules.enabled && !product.customizationRules.limits"
-            class="text-xs text-linoa-muted"
-          >
-            Si ingresas medidas personalizadas, se registrarán como solicitud especial sujeta a validación técnica de producción.
-          </p>
+          <!-- Medidas personalizadas (solo cuando se elige medidas diferentes) -->
+          <template v-if="requestMode === 'medidas_diferentes' && product.customizationRules.enabled">
+            <div class="grid grid-cols-3 gap-2.5">
+              <label class="block text-xs text-linoa-muted">
+                Ancho (cm)
+                <input
+                  v-model="widthInput"
+                  type="number"
+                  min="1"
+                  max="500"
+                  step="0.5"
+                  placeholder="A definir"
+                  class="linoa-input mt-1"
+                >
+              </label>
+              <label class="block text-xs text-linoa-muted">
+                Alto (cm)
+                <input
+                  v-model="heightInput"
+                  type="number"
+                  min="1"
+                  max="500"
+                  step="0.5"
+                  placeholder="A definir"
+                  class="linoa-input mt-1"
+                >
+              </label>
+              <label class="block text-xs text-linoa-muted">
+                Fondo (cm)
+                <input
+                  v-model="depthInput"
+                  type="number"
+                  min="1"
+                  max="500"
+                  step="0.5"
+                  placeholder="A definir"
+                  class="linoa-input mt-1"
+                >
+              </label>
+            </div>
+            <p class="text-xs text-linoa-muted">
+              Las medidas personalizadas se registran como solicitud especial sujeta a validación técnica y cotización de producción.
+            </p>
+          </template>
 
           <!-- Ubicación de entrepaños -->
           <label
@@ -322,7 +459,11 @@ useSeoMeta({
             <textarea
               v-model="notes"
               rows="3"
-              placeholder="Ej. espacio para cables, altura de silla, iluminación..."
+              :placeholder="
+                requestMode === 'pedido_estandar'
+                  ? 'Ej. municipio de entrega, horario preferido...'
+                  : 'Ej. espacio para cables, altura de silla, cajones adicionales...'
+              "
               class="linoa-input mt-1.5"
             />
           </label>
@@ -331,10 +472,57 @@ useSeoMeta({
             {{ validationError }}
           </p>
 
-          <button type="submit" class="btn-primary w-full" data-testid="add-to-quote">
-            Agregar a mi cotización
-          </button>
+          <!-- Botones de acción según modalidad -->
+          <div v-if="requestMode === 'pedido_estandar'" class="space-y-3">
+            <button
+              type="button"
+              class="btn-primary w-full"
+              data-testid="whatsapp-direct-order"
+              @click="sendDirectWhatsApp"
+            >
+              Pedir por WhatsApp ({{ whatsappDisplay }})
+            </button>
+            <button type="submit" class="btn-secondary w-full" data-testid="add-to-quote">
+              Agregar a mi cesta de pedidos
+            </button>
+          </div>
+
+          <div v-else class="space-y-3">
+            <button type="submit" class="btn-primary w-full" data-testid="add-to-quote">
+              Agregar a mi cotización
+            </button>
+            <button
+              type="button"
+              class="btn-secondary w-full"
+              data-testid="whatsapp-direct-custom"
+              @click="sendDirectWhatsApp"
+            >
+              Cotizar por WhatsApp ({{ whatsappDisplay }})
+            </button>
+          </div>
+
+          <!-- Respaldo para copiar mensaje predeterminado -->
+          <div v-if="directMessage" class="space-y-2 border border-linoa-line bg-linoa-ivory p-4">
+            <label class="block text-xs font-medium text-linoa-ink">
+              Mensaje predeterminado para WhatsApp ({{ whatsappDisplay }})
+              <textarea :value="directMessage" readonly rows="6" class="linoa-input mt-1.5 text-xs" />
+            </label>
+            <button type="button" class="btn-ghost text-xs" @click="copyMessage(directMessage)">
+              Copiar mensaje
+            </button>
+          </div>
         </form>
+
+        <!-- Enlace para cotizar una idea propia -->
+        <div class="mt-6 border border-linoa-gold/60 bg-linoa-ivory px-4 py-3.5 text-sm">
+          <p class="font-medium text-linoa-ink">¿Tienes otro diseño en mente?</p>
+          <p class="mt-1 text-xs text-linoa-muted">
+            Cuéntanos tus medidas y detalles para cotizar un mueble desde cero.
+          </p>
+          <NuxtLink to="/cotizar-idea" class="link-editorial mt-2">
+            Cotizar tu propia idea
+          </NuxtLink>
+        </div>
 
         <!-- Especificaciones -->
         <dl class="mt-8 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-linoa-line pt-6 text-sm">

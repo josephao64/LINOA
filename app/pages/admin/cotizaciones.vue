@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Quote, QuoteStatus } from '#shared/domain/types'
 import { formatDimensions, formatPriceMinor } from '#shared/domain/pricing'
-import { ALLOWED_QUOTE_TRANSITIONS, QUOTE_STATUS_LABELS } from '#shared/domain/quote'
+import { ALLOWED_QUOTE_TRANSITIONS, getRequestTypeLabel, QUOTE_STATUS_LABELS } from '#shared/domain/quote'
 
 definePageMeta({
   layout: 'admin',
@@ -163,6 +163,10 @@ useHead({ title: 'Cotizaciones | Administración LINOA Studio' })
             :key="idx"
             class="border border-linoa-line bg-linoa-paper p-3 text-xs"
           >
+            <p class="mb-1 text-[11px] font-medium text-linoa-muted">
+              {{ getRequestTypeLabel(it.requestType) }}
+              <span v-if="it.furnitureType"> · {{ it.furnitureType }}</span>
+            </p>
             <p class="font-medium text-linoa-ink">{{ it.nameSnapshot }} ({{ it.skuSnapshot }}) × {{ it.quantity }}</p>
             <p class="text-linoa-muted">Acabado: {{ it.finish }} · Medidas: {{ formatDimensions(it.dimensionsCm) }}</p>
             <p v-if="it.shelfSide" class="text-linoa-muted">Entrepaños: {{ it.shelfSide }}</p>

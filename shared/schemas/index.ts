@@ -10,12 +10,17 @@ export const quoteItemSchema = z.object({
   productId: z.string().min(1),
   skuSnapshot: z.string().min(1).max(60),
   nameSnapshot: z.string().min(1).max(160),
+  requestType: z
+    .enum(['pedido_estandar', 'medidas_diferentes', 'idea_propia'])
+    .optional()
+    .default('pedido_estandar'),
+  furnitureType: z.string().trim().max(80).optional().default(''),
   imageUrl: z.string().max(500).optional(),
   finish: z.string().max(80).default('Por confirmar'),
   dimensionsCm: dimensionsSchema,
   shelfSide: z.enum(['Derecha', 'Izquierda', '']).optional().default(''),
   quantity: z.number().int('La cantidad debe ser entera').min(1, 'Mínimo 1').max(99, 'Máximo 99'),
-  notes: z.string().max(500).optional().default(''),
+  notes: z.string().max(1000).optional().default(''),
   unitPriceMinor: z.number().int().nonnegative().nullable(),
   isSpecialRequest: z.boolean().optional().default(false)
 })

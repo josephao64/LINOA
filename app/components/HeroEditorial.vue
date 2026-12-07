@@ -15,7 +15,7 @@ defineProps<{ title?: string; intro: string; locationLabel?: string }>()
         </p>
         <div class="hero-editorial__actions" data-reveal="rise" data-reveal-delay="2">
           <NuxtLink to="/colecciones" class="btn-primary">Explorar colecciones</NuxtLink>
-          <NuxtLink to="/cotizar" class="link-editorial">Solicitar cotización</NuxtLink>
+          <NuxtLink to="/cotizar-idea" class="link-editorial">Cotizar tu propia idea</NuxtLink>
         </div>
         <p class="hero-editorial__location" data-reveal="rise" data-reveal-delay="3">
           Diseño desde {{ locationLabel || 'Jalapa, Guatemala' }}

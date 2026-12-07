@@ -24,16 +24,22 @@ const ribbonItems = [
 
 const craftSteps = [
   {
-    title: 'Explora la colección',
-    description: 'Descubre escritorios, tocadores vanity y organizadores diseñados para acompañar tus rutinas.'
+    title: 'Pide un mueble ya hecho',
+    description: 'Elige cualquier modelo del catálogo en su formato estándar y haz tu pedido directo por WhatsApp (+502 5230-4656).',
+    ctaLabel: 'Ver catálogo',
+    ctaTo: '/colecciones'
   },
   {
-    title: 'Personaliza acabado y medidas',
-    description: 'Elige tonos de melamina, orientación de entrepaños y visualiza el esquema orientativo 2D.'
+    title: 'Cotiza con medidas diferentes',
+    description: '¿Te gustó un diseño pero lo necesitas más ancho, alto o compacto? Ajusta medidas en el configurador 2D y cotízalo.',
+    ctaLabel: 'Adaptar un modelo',
+    ctaTo: '/colecciones'
   },
   {
-    title: 'Cotiza sin registro',
-    description: 'Registra tu solicitud con código único y recibe atención directa desde Jalapa, Guatemala.'
+    title: 'Cotiza tu propia idea',
+    description: 'Descríbenos el mueble de melamina que imaginas desde cero, sus medidas aproximadas y acabado para cotizarlo por WhatsApp.',
+    ctaLabel: 'Cotizar mi idea',
+    ctaTo: '/cotizar-idea'
   }
 ]
 
@@ -144,6 +150,9 @@ useSeoMeta({
           <span class="craft-step__accent" data-reveal="rule" :data-reveal-delay="String(idx + 1)" aria-hidden="true" />
           <h3 class="craft-step__title">{{ step.title }}</h3>
           <p class="craft-step__desc">{{ step.description }}</p>
+          <div class="mt-4">
+            <NuxtLink :to="step.ctaTo" class="link-editorial">{{ step.ctaLabel }}</NuxtLink>
+          </div>
         </li>
       </ol>
     </section>
@@ -199,7 +208,7 @@ useSeoMeta({
           </p>
           <div class="mt-8 flex flex-wrap justify-center gap-3.5" data-reveal="rise" data-reveal-delay="2">
             <NuxtLink to="/colecciones" class="btn-primary">Explorar muebles</NuxtLink>
-            <NuxtLink to="/contacto" class="btn-secondary">Hablar con LINOA</NuxtLink>
+            <NuxtLink to="/cotizar-idea" class="btn-secondary">Cotizar tu propia idea</NuxtLink>
           </div>
         </div>
       </div>

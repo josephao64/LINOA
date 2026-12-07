@@ -309,7 +309,7 @@ export function createDemoSeed(): LinoaDatabase {
   ]
 
   const settings: PublicSettings = {
-    whatsappPhone: '',
+    whatsappPhone: '50252304656',
     email: '',
     instagramUrl: '',
     facebookUrl: '',

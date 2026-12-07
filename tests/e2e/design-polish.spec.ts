@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test.describe('Acabado editorial y accesibilidad', () => {
   test('el menú y la búsqueda se cierran con Escape y devuelven el foco', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/')
+    await page.goto('/', { waitUntil: 'networkidle' })
     const menu = page.getByRole('button', { name: 'Abrir menú principal' })
     await menu.click()
     await expect(page.locator('#mobile-nav')).toBeVisible()
@@ -25,7 +25,7 @@ test.describe('Acabado editorial y accesibilidad', () => {
   })
 
   test('la galería protege el foco y lo devuelve al cerrar', async ({ page }) => {
-    await page.goto('/producto/escritorio-minimal-demo')
+    await page.goto('/producto/escritorio-minimal-demo', { waitUntil: 'networkidle' })
     const trigger = page.getByRole('button', { name: 'Ampliar fotografía del producto' })
     await trigger.click()
     const dialog = page.getByRole('dialog')
@@ -92,7 +92,7 @@ test.describe('Acabado editorial y accesibilidad', () => {
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
     for (const width of [360, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: width < 768 ? 844 : 900 })
-      for (const path of ['/', '/colecciones', '/producto/escritorio-minimal-demo', '/cotizar', '/nosotros', '/contacto']) {
+      for (const path of ['/', '/colecciones', '/producto/escritorio-minimal-demo', '/cotizar-idea', '/cotizar', '/nosotros', '/contacto']) {
         await page.goto(path)
         await expect(page.locator('h1')).toBeVisible()
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} a ${width}px`).toBe(true)

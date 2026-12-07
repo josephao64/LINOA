@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PublicSettings } from '#shared/domain/types'
-import { buildWhatsAppUrl } from '#shared/domain/quote'
+import { buildWhatsAppUrl, DEFAULT_WHATSAPP_PHONE, formatWhatsAppDisplay } from '#shared/domain/quote'
 
 const { data: settings } = await useFetch<PublicSettings>('/api/settings/public')
 const toast = useToast()
@@ -17,7 +17,30 @@ useSeoMeta({
 })
 
 const preparedMessage = ref('')
-const hasWhatsApp = computed(() => Boolean(settings.value?.whatsappPhone))
+const whatsappPhone = computed(() => settings.value?.whatsappPhone || DEFAULT_WHATSAPP_PHONE)
+const whatsappDisplay = computed(() => formatWhatsAppDisplay(whatsappPhone.value))
+const hasWhatsApp = computed(() => Boolean(whatsappPhone.value))
+
+function buildContactMessage() {
+  return [
+    'Hola, LINOA Studio.',
+    `Nombre: ${form.name.trim()}`,
+    form.contact.trim() ? `Contacto: ${form.contact.trim()}` : '',
+    `Mensaje: ${form.message.trim()}`
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+async function copyContactMessage() {
+  if (!form.name.trim() || !form.message.trim()) {
+    toast.show('Completa tu nombre y mensaje.')
+    return
+  }
+  const msg = buildContactMessage()
+  preparedMessage.value = msg
+  await copyFallback(msg)
+}
 
 async function copyFallback(text: string) {
   try {
@@ -33,17 +56,10 @@ async function handleSubmit() {
     toast.show('Completa tu nombre y mensaje.')
     return
   }
-  const msg = [
-    'Hola, LINOA Studio.',
-    `Nombre: ${form.name.trim()}`,
-    form.contact.trim() ? `Contacto: ${form.contact.trim()}` : '',
-    `Mensaje: ${form.message.trim()}`
-  ]
-    .filter(Boolean)
-    .join('\n')
+  const msg = buildContactMessage()
 
   preparedMessage.value = msg
-  const url = buildWhatsAppUrl(settings.value?.whatsappPhone, msg)
+  const url = buildWhatsAppUrl(whatsappPhone.value, msg)
   if (url) {
     window.open(url, '_blank', 'noopener,noreferrer')
     toast.show('Continúa en WhatsApp o copia el mensaje de abajo.')
@@ -75,12 +91,12 @@ async function handleSubmit() {
 
         <div v-if="hasWhatsApp">
           <a
-            :href="`https://wa.me/${settings?.whatsappPhone}`"
+            :href="`https://wa.me/${whatsappPhone}`"
             target="_blank"
             rel="noopener noreferrer"
             class="btn-primary"
           >
-            Escribir por WhatsApp
+            Escribir por WhatsApp ({{ whatsappDisplay }})
           </a>
         </div>
         <div v-else class="linoa-notice">
@@ -138,16 +154,26 @@ async function handleSubmit() {
           />
         </label>
 
-        <button type="submit" class="btn-primary w-full sm:w-auto">
-          {{ hasWhatsApp ? 'Abrir WhatsApp' : 'Copiar mensaje' }}
-        </button>
+        <div class="flex flex-wrap gap-3">
+          <button type="submit" class="btn-primary w-full sm:w-auto">
+            {{ hasWhatsApp ? `Abrir WhatsApp (${whatsappDisplay})` : 'Copiar mensaje' }}
+          </button>
+          <button
+            v-if="hasWhatsApp"
+            type="button"
+            class="btn-secondary w-full sm:w-auto"
+            @click="copyContactMessage"
+          >
+            Copiar mensaje
+          </button>
+        </div>
         <div v-if="preparedMessage" class="space-y-3 border-t border-linoa-line pt-5">
           <label class="block text-sm">
             Tu mensaje, listo para copiar
             <textarea :value="preparedMessage" readonly rows="5" class="linoa-input mt-2" />
           </label>
           <p class="text-sm text-linoa-muted">Si WhatsApp no abre o falla la copia automática, selecciona y copia este texto.</p>
-          <button v-if="hasWhatsApp" type="button" class="btn-secondary" @click="copyFallback(preparedMessage)">Copiar mensaje</button>
+          <button v-if="hasWhatsApp" type="button" class="btn-secondary" @click="copyFallback(preparedMessage)">Copiar nuevamente</button>
         </div>
       </form>
     </div>

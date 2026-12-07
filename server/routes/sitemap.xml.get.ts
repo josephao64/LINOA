@@ -13,6 +13,7 @@ export default defineEventHandler(async (event) => {
   const urls = [
     `${base}/`,
     `${base}/colecciones`,
+    `${base}/cotizar-idea`,
     `${base}/nosotros`,
     `${base}/contacto`,
     ...collections.map((c) => `${base}/colecciones/${c.slug}`),

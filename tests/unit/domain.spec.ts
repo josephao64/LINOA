@@ -5,7 +5,9 @@ import {
   buildQuoteMessage,
   buildWhatsAppUrl,
   calculateKnownSubtotal,
-  canTransitionQuoteStatus
+  canTransitionQuoteStatus,
+  DEFAULT_WHATSAPP_PHONE,
+  formatWhatsAppDisplay
 } from '#shared/domain/quote'
 import { createQuoteSchema, upsertProductSchema } from '#shared/schemas'
 import { signCloudinaryParams } from '../../server/utils/cloudinary'
@@ -67,10 +69,63 @@ describe('Cotizaciones, subtotal, transiciones y WhatsApp', () => {
     expect(canTransitionQuoteStatus('aceptada', 'cerrada')).toBe(true)
   })
 
-  it('construye enlace WhatsApp solo si hay teléfono válido configurado', () => {
+  it('construye enlace WhatsApp solo si hay teléfono válido configurado y formatea +502 5230-4656', () => {
     expect(buildWhatsAppUrl('', 'Hola')).toBeNull()
-    const url = buildWhatsAppUrl('50255551234', 'Hola LINOA')
-    expect(url).toBe('https://wa.me/50255551234?text=Hola%20LINOA')
+    expect(DEFAULT_WHATSAPP_PHONE).toBe('50252304656')
+    expect(formatWhatsAppDisplay(DEFAULT_WHATSAPP_PHONE)).toBe('+502 5230-4656')
+    const url = buildWhatsAppUrl(DEFAULT_WHATSAPP_PHONE, 'Hola LINOA')
+    expect(url).toBe('https://wa.me/50252304656?text=Hola%20LINOA')
+  })
+
+  it('genera mensajes predeterminados diferenciados para pedido estándar, medidas diferentes e idea propia', () => {
+    const stdMsg = buildQuoteMessage([
+      {
+        productId: 'p1',
+        skuSnapshot: 'DEMO-001',
+        nameSnapshot: 'Escritorio Minimal',
+        requestType: 'pedido_estandar',
+        finish: 'Blanco',
+        dimensionsCm: { width: null, height: null, depth: null },
+        quantity: 1,
+        unitPriceMinor: null
+      }
+    ])
+    expect(stdMsg).toContain('PEDIDO')
+    expect(stdMsg).toContain('Pedido de mueble estándar')
+
+    const customMsg = buildQuoteMessage([
+      {
+        productId: 'p1',
+        skuSnapshot: 'DEMO-001',
+        nameSnapshot: 'Escritorio Minimal',
+        requestType: 'medidas_diferentes',
+        finish: 'Roble',
+        dimensionsCm: { width: 150, height: 75, depth: 60 },
+        quantity: 1,
+        unitPriceMinor: null,
+        isSpecialRequest: true
+      }
+    ])
+    expect(customMsg).toContain('MEDIDAS DIFERENTES')
+    expect(customMsg).toContain('150 cm × 75 cm × 60 cm')
+
+    const ideaMsg = buildQuoteMessage([
+      {
+        productId: 'idea-closet',
+        skuSnapshot: 'IDEA-PROPIA',
+        nameSnapshot: 'Clóset con puertas corredizas',
+        requestType: 'idea_propia',
+        furnitureType: 'Clóset / Ropería',
+        finish: 'Nogal',
+        dimensionsCm: { width: 180, height: 220, depth: 55 },
+        quantity: 1,
+        notes: 'Con 4 cajones inferiores y barra metálica',
+        unitPriceMinor: null,
+        isSpecialRequest: true
+      }
+    ])
+    expect(ideaMsg).toContain('PROPIA IDEA')
+    expect(ideaMsg).toContain('Clóset / Ropería')
   })
 
   it('agrupa configuraciones idénticas con la misma clave de cesta', () => {

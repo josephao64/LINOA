@@ -35,8 +35,11 @@ function submitSearch() {
   router.push(q ? { path: '/colecciones', query: { q } } : '/colecciones')
 }
 const navLinks = [
-  { label: 'Inicio', to: '/' }, { label: 'Colecciones', to: '/colecciones' },
-  { label: 'Nosotros', to: '/nosotros' }, { label: 'Contacto', to: '/contacto' }
+  { label: 'Inicio', to: '/' },
+  { label: 'Colecciones', to: '/colecciones' },
+  { label: 'Tu idea', to: '/cotizar-idea' },
+  { label: 'Nosotros', to: '/nosotros' },
+  { label: 'Contacto', to: '/contacto' }
 ]
 function isCurrent(to: string) {
   return to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(to + '/')

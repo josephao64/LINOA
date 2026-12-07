@@ -40,7 +40,16 @@ test.describe('LINOA Studio — Flujo público, cotización y seguridad', () => 
     await page.getByRole('link', { name: 'Ver producto' }).first().click()
     await expect(page).toHaveURL(/\/producto\/escritorio-minimal-demo/)
 
-    // Cambiar acabado y medidas
+    // 1) Pedido directo de mueble ya hecho por WhatsApp (+502 5230-4656)
+    await expect(page.getByTestId('whatsapp-direct-order')).toContainText('+502 5230-4656')
+    await page.evaluate(() => {
+      window.open = (() => null) as typeof window.open
+    })
+    await page.getByTestId('whatsapp-direct-order').click()
+    await expect(page.locator('textarea[readonly]')).toHaveValue(/PEDIDO/)
+
+    // 2) Cambiar a "Medidas diferentes", seleccionar acabado y medidas personalizadas
+    await page.getByTestId('mode-custom').click()
     await page.getByRole('button', { name: 'Roble' }).click()
     await page.getByLabel('Ancho (cm)').fill('135')
     await page.getByLabel('Alto (cm)').fill('75')
@@ -63,12 +72,40 @@ test.describe('LINOA Studio — Flujo público, cotización y seguridad', () => 
     await page.getByTestId('submit-quote').click()
     await expect(page.getByTestId('quote-error')).toContainText('aviso de privacidad')
 
-    // Envío válido con consentimiento
+    // Envío válido con consentimiento y enlace WhatsApp a +502 5230-4656
+    await page.evaluate(() => {
+      window.open = (() => null) as typeof window.open
+    })
     await page.locator('input[name="consent"]').check()
     await page.getByTestId('submit-quote').click()
     await expect(page.getByTestId('quote-confirmation')).toBeVisible()
     const code = await page.getByTestId('quote-code').textContent()
     expect(code).toMatch(/^LIN-\d{4}-\d{4}$/)
+    const waHref = await page.getByTestId('quote-whatsapp-link').getAttribute('href')
+    expect(waHref).toContain('https://wa.me/50252304656?text=')
+    expect(decodeURIComponent(waHref || '')).toContain('MEDIDAS DIFERENTES')
+
+    // 3) Flujo "Cotizar tu propia idea" en /cotizar-idea
+    await page.goto('/cotizar-idea', { waitUntil: 'networkidle' })
+    await page.evaluate(() => {
+      window.open = (() => null) as typeof window.open
+    })
+    await page.getByRole('button', { name: 'Mueble de TV' }).click()
+    await page.locator('input[name="ideaWidth"]').fill('160')
+    await page.locator('input[name="ideaHeight"]').fill('55')
+    await page.locator('input[name="ideaDepth"]').fill('40')
+    await page.locator('textarea[name="ideaDescription"]').fill('Mueble de TV minimalista con dos puertas abatibles y paso de cables.')
+    await page.locator('input[name="name"]').fill('Luis Morales')
+    await page.locator('input[name="phone"]').fill('50255559999')
+    await page.locator('input[name="municipality"]').fill('Jalapa')
+    await page.locator('input[name="consent"]').check()
+    await page.getByTestId('submit-idea').click()
+    await expect(page.getByTestId('idea-confirmation')).toBeVisible()
+    const ideaCode = await page.getByTestId('idea-code').textContent()
+    expect(ideaCode).toMatch(/^LIN-\d{4}-\d{4}$/)
+    const ideaWaHref = await page.getByTestId('idea-whatsapp-link').getAttribute('href')
+    expect(ideaWaHref).toContain('https://wa.me/50252304656?text=')
+    expect(decodeURIComponent(ideaWaHref || '')).toContain('PROPIA IDEA')
 
     // Prueba de idempotencia directa en API: doble envío con misma clave no duplica
     const payload = {

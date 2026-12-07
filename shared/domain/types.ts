@@ -14,6 +14,11 @@ export type QuoteStatus =
   | 'rechazada'
   | 'cerrada'
 
+export type QuoteRequestType =
+  | 'pedido_estandar'
+  | 'medidas_diferentes'
+  | 'idea_propia'
+
 export type UserRole = 'admin' | 'catalog' | 'sales' | 'auditor'
 
 export interface DimensionsCm {
@@ -102,6 +107,8 @@ export interface QuoteItemInput {
   productId: string
   skuSnapshot: string
   nameSnapshot: string
+  requestType?: QuoteRequestType
+  furnitureType?: string
   imageUrl?: string
   finish: string
   dimensionsCm: DimensionsCm
@@ -197,6 +204,8 @@ export interface CartItem {
   slug: string
   sku: string
   name: string
+  requestType: QuoteRequestType
+  furnitureType?: string
   imageUrl: string
   finish: string
   dimensionsCm: DimensionsCm

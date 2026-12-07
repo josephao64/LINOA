@@ -17,7 +17,7 @@ const year = new Date().getFullYear()
           <p class="max-w-sm text-sm text-linoa-sand">
             La elegancia de lo simple. Muebles de melamina con diseño minimalista, cálido y funcional.
           </p>
-          <p class="mt-3 text-sm text-linoa-sand">Jalapa, Guatemala</p>
+          <p class="mt-3 text-sm text-linoa-sand">Jalapa, Guatemala · WhatsApp +502 5230-4656</p>
         </div>
 
         <div class="md:col-span-3">
@@ -37,6 +37,7 @@ const year = new Date().getFullYear()
             Atención y políticas
           </h3>
           <ul class="space-y-2 text-sm text-linoa-sand">
+            <li><NuxtLink to="/cotizar-idea" class="hover:text-linoa-ivory">Cotizar tu propia idea</NuxtLink></li>
             <li><NuxtLink to="/cotizar" class="hover:text-linoa-ivory">Mi cotización</NuxtLink></li>
             <li><NuxtLink to="/nosotros" class="hover:text-linoa-ivory">Nuestra filosofía</NuxtLink></li>
             <li><NuxtLink to="/contacto" class="hover:text-linoa-ivory">Contacto</NuxtLink></li>

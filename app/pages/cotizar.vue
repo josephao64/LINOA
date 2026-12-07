@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import type { PublicSettings } from '#shared/domain/types'
 import { formatDimensions, formatPriceMinor } from '#shared/domain/pricing'
-import { buildQuoteMessage } from '#shared/domain/quote'
+import {
+  buildQuoteMessage,
+  DEFAULT_WHATSAPP_PHONE,
+  formatWhatsAppDisplay,
+  getRequestTypeLabel
+} from '#shared/domain/quote'
 
 const cart = useQuoteCartStore()
 const toast = useToast()
@@ -43,7 +48,10 @@ interface QuoteConfirmation {
 
 const confirmation = ref<QuoteConfirmation | null>(null)
 
-const hasWhatsApp = computed(() => Boolean(settings.value?.whatsappPhone))
+const hasWhatsApp = computed(() => Boolean(settings.value?.whatsappPhone || DEFAULT_WHATSAPP_PHONE))
+const whatsappDisplay = computed(() =>
+  formatWhatsAppDisplay(settings.value?.whatsappPhone || DEFAULT_WHATSAPP_PHONE)
+)
 
 function onQtyChange(key: string, event: Event) {
   const val = Number((event.target as HTMLInputElement).value)
@@ -70,6 +78,8 @@ async function copyCurrentDraft() {
       productId: it.productId,
       skuSnapshot: it.sku,
       nameSnapshot: it.name,
+      requestType: it.requestType,
+      furnitureType: it.furnitureType,
       imageUrl: it.imageUrl,
       finish: it.finish,
       dimensionsCm: it.dimensionsCm,
@@ -126,6 +136,8 @@ async function submitQuote() {
           productId: it.productId,
           skuSnapshot: it.sku,
           nameSnapshot: it.name,
+          requestType: it.requestType,
+          furnitureType: it.furnitureType,
           imageUrl: it.imageUrl,
           finish: it.finish,
           dimensionsCm: it.dimensionsCm,
@@ -142,7 +154,8 @@ async function submitQuote() {
     cart.clear()
 
     if (res.whatsappUrl) {
-      toast.show(`Solicitud ${res.publicCode} registrada. Puedes enviarla por WhatsApp.`)
+      window.open(res.whatsappUrl, '_blank', 'noopener,noreferrer')
+      toast.show(`Solicitud ${res.publicCode} registrada. Continúa en WhatsApp (${whatsappDisplay.value}).`)
     } else {
       toast.show(`Solicitud ${res.publicCode} registrada. Puedes copiar el resumen.`)
     }
@@ -188,9 +201,10 @@ async function submitQuote() {
           :href="confirmation.whatsappUrl"
           target="_blank"
           rel="noopener noreferrer"
+          data-testid="quote-whatsapp-link"
           class="btn-primary"
         >
-          Abrir en WhatsApp
+          Abrir en WhatsApp ({{ whatsappDisplay }})
         </a>
         <button
           type="button"
@@ -230,8 +244,14 @@ async function submitQuote() {
               class="aspect-[1.15/1] w-full bg-linoa-sand object-cover"
             >
             <div>
+              <span class="mb-1 inline-block border border-linoa-line bg-linoa-ivory px-2 py-0.5 text-[11px] text-linoa-ink">
+                {{ getRequestTypeLabel(item.requestType) }}
+              </span>
               <h3 class="font-editorial text-2xl text-linoa-ink">
-                <NuxtLink :to="`/producto/${item.slug}`" class="hover:text-[#795B2D]">
+                <NuxtLink
+                  :to="item.slug === 'cotizar-idea' ? '/cotizar-idea' : `/producto/${item.slug}`"
+                  class="hover:text-[#795B2D]"
+                >
                   {{ item.name }}
                 </NuxtLink>
               </h3>
@@ -279,10 +299,16 @@ async function submitQuote() {
         <EmptyState
           v-else
           title="Tu cotización está vacía"
-          description="Explora nuestras colecciones y agrega los muebles que deseas cotizar."
+          description="Explora nuestros muebles ya hechos para pedirlos o adaptarlos a tus medidas, o cotiza tu propia idea desde cero."
           cta-label="Explorar catálogo"
           cta-to="/colecciones"
-        />
+        >
+          <div class="mt-3">
+            <NuxtLink to="/cotizar-idea" class="btn-secondary">
+              Cotizar tu propia idea
+            </NuxtLink>
+          </div>
+        </EmptyState>
 
         <!-- Resumen de subtotal -->
         <div v-if="cart.items.length" class="mt-5 flex flex-wrap items-center justify-between gap-3 border-b border-linoa-line pb-4 text-sm">
@@ -395,7 +421,9 @@ async function submitQuote() {
             {{
               submitting
                 ? 'Registrando solicitud...'
-                : 'Registrar solicitud'
+                : hasWhatsApp
+                  ? `Registrar y enviar por WhatsApp (${whatsappDisplay})`
+                  : 'Registrar solicitud'
             }}
           </button>
 
